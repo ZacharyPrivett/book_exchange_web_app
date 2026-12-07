@@ -16,6 +16,8 @@ public static class ListingMapping
 
     // currentUserId is the caller's user ID (null for anonymous requests), used to compute
     // IsOwner so the frontend knows whether to show owner-only actions (edit notes, delist, etc.).
+    //s
+    
     public static ListingDetailsDto ToDetailsDto(this Listing listing, string? currentUserId = null) =>
         new(
             listing.Id,
