@@ -150,6 +150,7 @@ public static class BooksEndpoints
             };
 
             dbContext.Listings.Add(listing);
+            await EnsureLibraryEntryAsync(listing.OwnerId, catalog, dbContext);
             await dbContext.SaveChangesAsync();
 
             await LoadDetailsNavigationsAsync(listing, dbContext);
@@ -223,6 +224,7 @@ public static class BooksEndpoints
             };
 
             dbContext.Listings.Add(listing);
+            await EnsureLibraryEntryAsync(listing.OwnerId, catalog, dbContext);
             await dbContext.SaveChangesAsync();
 
             await LoadDetailsNavigationsAsync(listing, dbContext);
@@ -302,6 +304,27 @@ public static class BooksEndpoints
         if (listing.Owner is not null)
         {
             await dbContext.Entry(listing.Owner).Reference(o => o.Profile).LoadAsync();
+        }
+    }
+
+    // Listing a book for trade implies the owner has/had it — auto-add it to their personal
+    // library as "Read" the first time, without clobbering a status they may have already set
+    // (e.g. "Currently Reading"). Uses the BookCatalog navigation (not catalog.Id) because a
+    // brand-new catalog row doesn't have its generated Id yet at this point in the request —
+    // EF fixes up the foreign key once both entities are saved together below.
+    private static async Task EnsureLibraryEntryAsync(string userId, BookCatalog catalog, BookExchangeContext dbContext)
+    {
+        var alreadyInLibrary = catalog.Id != 0 && await dbContext.LibraryEntries
+            .AnyAsync(e => e.UserId == userId && e.BookCatalogId == catalog.Id);
+
+        if (!alreadyInLibrary)
+        {
+            dbContext.LibraryEntries.Add(new LibraryEntry
+            {
+                UserId = userId,
+                BookCatalog = catalog,
+                Status = ShelfStatus.Read
+            });
         }
     }
 
