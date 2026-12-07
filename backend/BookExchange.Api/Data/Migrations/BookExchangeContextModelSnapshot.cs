@@ -167,62 +167,6 @@ namespace BookExchange.Api.Data.Migrations
                     b.ToTable("RefreshToken");
                 });
 
-            modelBuilder.Entity("BookExchange.Api.Auth.Entities.UserProfile", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("Age")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("AvatarUrl")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("Bio")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateOnly?>("DateOfBirth")
-                        .HasColumnType("date");
-
-                    b.Property<string>("DisplayName")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<string>("FirstName")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("LastName")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("PhoneNumber")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<DateTime?>("UpdatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("UserId")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(450)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("DisplayName")
-                        .IsUnique();
-
-                    b.HasIndex("UserId")
-                        .IsUnique();
-
-                    b.ToTable("UserProfiles");
-                });
-
             modelBuilder.Entity("BookExchange.Api.Books.Entities.Author", b =>
                 {
                     b.Property<int>("Id")
@@ -346,6 +290,40 @@ namespace BookExchange.Api.Data.Migrations
                     b.ToTable("Genres");
                 });
 
+            modelBuilder.Entity("BookExchange.Api.Books.Entities.LibraryEntry", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BookCatalogId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookCatalogId");
+
+                    b.HasIndex("UserId", "BookCatalogId")
+                        .IsUnique();
+
+                    b.ToTable("LibraryEntries");
+                });
+
             modelBuilder.Entity("BookExchange.Api.Books.Entities.Listing", b =>
                 {
                     b.Property<int>("Id")
@@ -385,6 +363,99 @@ namespace BookExchange.Api.Data.Migrations
                     b.HasIndex("OwnerId");
 
                     b.ToTable("Listings");
+                });
+
+            modelBuilder.Entity("BookExchange.Api.Books.Entities.Review", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BookCatalogId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("Rating")
+                        .HasColumnType("decimal(3,1)");
+
+                    b.Property<string>("ReviewText")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookCatalogId");
+
+                    b.HasIndex("UserId", "BookCatalogId")
+                        .IsUnique();
+
+                    b.ToTable("Reviews");
+                });
+
+            modelBuilder.Entity("BookExchange.Api.Users.Entities.UserProfile", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Age")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("AvatarUrl")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Bio")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateOnly?>("DateOfBirth")
+                        .HasColumnType("date");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("FirstName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("LastName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PhoneNumber")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DisplayName")
+                        .IsUnique();
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("UserProfiles");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
@@ -584,13 +655,21 @@ namespace BookExchange.Api.Data.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("BookExchange.Api.Auth.Entities.UserProfile", b =>
+            modelBuilder.Entity("BookExchange.Api.Books.Entities.LibraryEntry", b =>
                 {
-                    b.HasOne("BookExchange.Api.Auth.Entities.ApplicationUser", "User")
-                        .WithOne("Profile")
-                        .HasForeignKey("BookExchange.Api.Auth.Entities.UserProfile", "UserId")
+                    b.HasOne("BookExchange.Api.Books.Entities.BookCatalog", "BookCatalog")
+                        .WithMany("LibraryEntries")
+                        .HasForeignKey("BookCatalogId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("BookExchange.Api.Auth.Entities.ApplicationUser", "User")
+                        .WithMany("LibraryEntries")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("BookCatalog");
 
                     b.Navigation("User");
                 });
@@ -620,6 +699,36 @@ namespace BookExchange.Api.Data.Migrations
                     b.Navigation("Condition");
 
                     b.Navigation("Owner");
+                });
+
+            modelBuilder.Entity("BookExchange.Api.Books.Entities.Review", b =>
+                {
+                    b.HasOne("BookExchange.Api.Books.Entities.BookCatalog", "BookCatalog")
+                        .WithMany("Reviews")
+                        .HasForeignKey("BookCatalogId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("BookExchange.Api.Auth.Entities.ApplicationUser", "User")
+                        .WithMany("Reviews")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("BookCatalog");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("BookExchange.Api.Users.Entities.UserProfile", b =>
+                {
+                    b.HasOne("BookExchange.Api.Auth.Entities.ApplicationUser", "User")
+                        .WithOne("Profile")
+                        .HasForeignKey("BookExchange.Api.Users.Entities.UserProfile", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -675,14 +784,22 @@ namespace BookExchange.Api.Data.Migrations
 
             modelBuilder.Entity("BookExchange.Api.Auth.Entities.ApplicationUser", b =>
                 {
+                    b.Navigation("LibraryEntries");
+
                     b.Navigation("Profile");
 
                     b.Navigation("RefreshTokens");
+
+                    b.Navigation("Reviews");
                 });
 
             modelBuilder.Entity("BookExchange.Api.Books.Entities.BookCatalog", b =>
                 {
+                    b.Navigation("LibraryEntries");
+
                     b.Navigation("Listings");
+
+                    b.Navigation("Reviews");
                 });
 #pragma warning restore 612, 618
         }

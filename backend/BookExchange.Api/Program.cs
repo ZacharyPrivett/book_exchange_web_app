@@ -151,6 +151,7 @@ app.UseAuthorization();
 app.MapBooksEndpoints();
 app.MapGenresEndpoints();
 app.MapConditionsEndpoints();
+app.MapCatalogEndpoints();
 app.MapAuthEndpoints();
 app.MapUserEndpoints(); 
 

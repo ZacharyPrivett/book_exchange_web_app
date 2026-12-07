@@ -18,4 +18,6 @@ public class BookCatalog
     public ICollection<Author> Authors { get; set; } = [];
     public ICollection<Genre> Genres { get; set; } = [];
     public ICollection<Listing> Listings { get; set; } = [];
+    public ICollection<Review> Reviews { get; set; } = [];
+    public ICollection<LibraryEntry> LibraryEntries { get; set; } = [];
 }
