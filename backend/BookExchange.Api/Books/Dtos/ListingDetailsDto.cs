@@ -2,6 +2,7 @@ namespace BookExchange.Api.Books.Dtos;
 
 public record class ListingDetailsDto(
     int Id,
+    int CatalogId,
     string Title,
     List<string> Authors,
     List<string> Genres,

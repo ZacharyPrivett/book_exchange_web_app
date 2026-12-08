@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json.Serialization;
 using BookExchange.Api.Auth.Entities;
 using BookExchange.Api.Auth.Services;
 using BookExchange.Api.Auth.Endpoints;
@@ -126,6 +127,10 @@ builder.Services.AddCors(options =>
               .AllowCredentials();
     });
 });
+
+// Let clients send enums by name (e.g. "Read", "Available") as well as by number
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
 // Register services
 builder.Services.AddScoped<IJwtService, JwtService>();
