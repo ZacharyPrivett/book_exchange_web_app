@@ -19,6 +19,8 @@ public class BookExchangeContext : IdentityDbContext<ApplicationUser>
     public DbSet<BookCatalog> BookCatalogs => Set<BookCatalog>();
     public DbSet<Author> Authors => Set<Author>();
     public DbSet<Listing> Listings => Set<Listing>();
+    public DbSet<Review> Reviews => Set<Review>();
+    public DbSet<LibraryEntry> LibraryEntries => Set<LibraryEntry>();
 
     // Auth DbSets
     public DbSet<RefreshToken> RefreshToken => Set<RefreshToken>();
@@ -61,6 +63,27 @@ public class BookExchangeContext : IdentityDbContext<ApplicationUser>
             entity.HasOne(e => e.User)
                   .WithOne(u => u.Profile)
                   .HasForeignKey<UserProfile>(e => e.UserId)
+                  .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // Configure Review — one review per user per book
+        modelBuilder.Entity<Review>(entity =>
+        {
+            entity.HasIndex(e => new { e.UserId, e.BookCatalogId }).IsUnique();
+            entity.Property(e => e.Rating).HasColumnType("decimal(3,1)"); // 0.0–10.0, one decimal place
+            entity.HasOne(e => e.User)
+                  .WithMany(u => u.Reviews)
+                  .HasForeignKey(e => e.UserId)
+                  .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // Configure LibraryEntry — one shelf entry per user per book
+        modelBuilder.Entity<LibraryEntry>(entity =>
+        {
+            entity.HasIndex(e => new { e.UserId, e.BookCatalogId }).IsUnique();
+            entity.HasOne(e => e.User)
+                  .WithMany(u => u.LibraryEntries)
+                  .HasForeignKey(e => e.UserId)
                   .OnDelete(DeleteBehavior.Cascade);
         });
 

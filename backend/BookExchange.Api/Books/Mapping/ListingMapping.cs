@@ -8,6 +8,7 @@ public static class ListingMapping
     public static ListingSummaryDto ToSummaryDto(this Listing listing) =>
         new(
             listing.Id,
+            listing.BookCatalogId,
             listing.BookCatalog!.Title,
             listing.BookCatalog.Authors.Select(a => a.Name).ToList(),
             listing.BookCatalog.CoverImageUrl,
@@ -21,6 +22,7 @@ public static class ListingMapping
     public static ListingDetailsDto ToDetailsDto(this Listing listing, string? currentUserId = null) =>
         new(
             listing.Id,
+            listing.BookCatalogId,
             listing.BookCatalog!.Title,
             listing.BookCatalog.Authors.Select(a => a.Name).ToList(),
             listing.BookCatalog.Genres.Select(g => g.Name).ToList(),
