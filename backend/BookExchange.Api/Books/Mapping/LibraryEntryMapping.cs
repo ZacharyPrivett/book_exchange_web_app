@@ -13,6 +13,7 @@ public static class LibraryEntryMapping
             entry.BookCatalog.Authors.Select(a => a.Name).ToList(),
             entry.BookCatalog.CoverImageUrl,
             entry.Status.ToString(),
+            entry.OwnsCopy,
             entry.CreatedAt,
             entry.UpdatedAt);
 }

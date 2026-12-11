@@ -1,7 +1,13 @@
 using BookExchange.Api.Auth.Entities;
+using BookExchange.Api.Books.Extensions;
 using BookExchange.Api.Data;
+using BookExchange.Api.Trades;
+using BookExchange.Api.Trades.Endpoints;
+using BookExchange.Api.Trades.Hubs;
 using BookExchange.Api.Users.Dtos;
+using BookExchange.Api.Users.Entities;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 
@@ -25,6 +31,16 @@ public static class UserEndpoints
             .WithName("UpdateCurrentUser")
             .Produces<UserProfileDto>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status400BadRequest);
+
+        // Block a user: hides trade chat and stops new trades between the two users
+        userGroup.MapPost("blocks/{userId}", BlockUser)
+            .WithName("BlockUser")
+            .Produces(StatusCodes.Status204NoContent)
+            .Produces(StatusCodes.Status400BadRequest);
+
+        userGroup.MapDelete("blocks/{userId}", UnblockUser)
+            .WithName("UnblockUser")
+            .Produces(StatusCodes.Status204NoContent);
 
         // Get all users (Admin only)
         userGroup.Map("", GetAllUsers)
@@ -145,6 +161,55 @@ public static class UserEndpoints
             profile.Age,
             roles.ToList()
         ));
+    }
+
+    private static async Task<IResult> BlockUser(
+        string userId,
+        ClaimsPrincipal claimsPrincipal,
+        BookExchangeContext context,
+        IHubContext<TradeHub> hub)
+    {
+        var blockerId = claimsPrincipal.GetUserId();
+        if (blockerId == userId)
+        {
+            return Results.BadRequest(new { message = "You can't block yourself" });
+        }
+
+        if (!await context.UserProfiles.AnyAsync(p => p.UserId == userId))
+        {
+            return Results.NotFound();
+        }
+
+        var alreadyBlocked = await context.UserBlocks
+            .AnyAsync(b => b.BlockerId == blockerId && b.BlockedId == userId);
+        if (!alreadyBlocked)
+        {
+            context.UserBlocks.Add(new UserBlock { BlockerId = blockerId, BlockedId = userId });
+        }
+
+        // Pending and not-yet-completed trades between the two users end now. Completed trades stay as records, with chat blocked.
+        var closedRequests = await TradeRules.CancelUnfinishedTradesBetweenAsync(context, blockerId, userId);
+        await context.SaveChangesAsync();
+
+        foreach (var trade in closedRequests)
+        {
+            await TradesEndpoints.PublishAsync(trade, hub);
+        }
+
+        return Results.NoContent();
+    }
+
+    private static async Task<IResult> UnblockUser(
+        string userId,
+        ClaimsPrincipal claimsPrincipal,
+        BookExchangeContext context)
+    {
+        var blockerId = claimsPrincipal.GetUserId();
+        await context.UserBlocks
+            .Where(b => b.BlockerId == blockerId && b.BlockedId == userId)
+            .ExecuteDeleteAsync();
+
+        return Results.NoContent();
     }
 
     private static async Task<IResult> GetAllUsers(

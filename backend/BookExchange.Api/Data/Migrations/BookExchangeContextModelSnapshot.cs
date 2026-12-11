@@ -17,7 +17,7 @@ namespace BookExchange.Api.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.7")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -304,6 +304,9 @@ namespace BookExchange.Api.Data.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<bool>("OwnsCopy")
+                        .HasColumnType("bit");
+
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
@@ -400,6 +403,177 @@ namespace BookExchange.Api.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("Reviews");
+                });
+
+            modelBuilder.Entity("BookExchange.Api.Trades.Entities.Trade", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ClosedReason")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("OwnerAcceptedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("OwnerCompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("OwnerExchangedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("OwnerId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("OwnerReadyToReturnAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("RequesterAcceptedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("RequesterCompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("RequesterExchangedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RequesterId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("RequesterReadyToReturnAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerId");
+
+                    b.HasIndex("RequesterId");
+
+                    b.ToTable("Trades");
+                });
+
+            modelBuilder.Entity("BookExchange.Api.Trades.Entities.TradeItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("CreatedOnTheFly")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("ListingId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Side")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TradeId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ListingId");
+
+                    b.HasIndex("TradeId", "ListingId")
+                        .IsUnique();
+
+                    b.ToTable("TradeItems");
+                });
+
+            modelBuilder.Entity("BookExchange.Api.Trades.Entities.TradeMessage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("SenderId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("SentAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("TradeId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SenderId");
+
+                    b.HasIndex("TradeId", "SentAt");
+
+                    b.ToTable("TradeMessages");
+                });
+
+            modelBuilder.Entity("BookExchange.Api.Trades.Entities.TradeReport", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ReporterId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("TradeId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReporterId");
+
+                    b.HasIndex("TradeId");
+
+                    b.ToTable("TradeReports");
+                });
+
+            modelBuilder.Entity("BookExchange.Api.Users.Entities.UserBlock", b =>
+                {
+                    b.Property<string>("BlockerId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("BlockedId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("BlockerId", "BlockedId");
+
+                    b.HasIndex("BlockedId");
+
+                    b.ToTable("UserBlocks");
                 });
 
             modelBuilder.Entity("BookExchange.Api.Users.Entities.UserProfile", b =>
@@ -720,6 +894,101 @@ namespace BookExchange.Api.Data.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("BookExchange.Api.Trades.Entities.Trade", b =>
+                {
+                    b.HasOne("BookExchange.Api.Auth.Entities.ApplicationUser", "Owner")
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("BookExchange.Api.Auth.Entities.ApplicationUser", "Requester")
+                        .WithMany()
+                        .HasForeignKey("RequesterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Owner");
+
+                    b.Navigation("Requester");
+                });
+
+            modelBuilder.Entity("BookExchange.Api.Trades.Entities.TradeItem", b =>
+                {
+                    b.HasOne("BookExchange.Api.Books.Entities.Listing", "Listing")
+                        .WithMany()
+                        .HasForeignKey("ListingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("BookExchange.Api.Trades.Entities.Trade", "Trade")
+                        .WithMany("Items")
+                        .HasForeignKey("TradeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Listing");
+
+                    b.Navigation("Trade");
+                });
+
+            modelBuilder.Entity("BookExchange.Api.Trades.Entities.TradeMessage", b =>
+                {
+                    b.HasOne("BookExchange.Api.Auth.Entities.ApplicationUser", "Sender")
+                        .WithMany()
+                        .HasForeignKey("SenderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("BookExchange.Api.Trades.Entities.Trade", "Trade")
+                        .WithMany("Messages")
+                        .HasForeignKey("TradeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Sender");
+
+                    b.Navigation("Trade");
+                });
+
+            modelBuilder.Entity("BookExchange.Api.Trades.Entities.TradeReport", b =>
+                {
+                    b.HasOne("BookExchange.Api.Auth.Entities.ApplicationUser", "Reporter")
+                        .WithMany()
+                        .HasForeignKey("ReporterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("BookExchange.Api.Trades.Entities.Trade", "Trade")
+                        .WithMany()
+                        .HasForeignKey("TradeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Reporter");
+
+                    b.Navigation("Trade");
+                });
+
+            modelBuilder.Entity("BookExchange.Api.Users.Entities.UserBlock", b =>
+                {
+                    b.HasOne("BookExchange.Api.Auth.Entities.ApplicationUser", "Blocked")
+                        .WithMany()
+                        .HasForeignKey("BlockedId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("BookExchange.Api.Auth.Entities.ApplicationUser", "Blocker")
+                        .WithMany()
+                        .HasForeignKey("BlockerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Blocked");
+
+                    b.Navigation("Blocker");
+                });
+
             modelBuilder.Entity("BookExchange.Api.Users.Entities.UserProfile", b =>
                 {
                     b.HasOne("BookExchange.Api.Auth.Entities.ApplicationUser", "User")
@@ -800,6 +1069,13 @@ namespace BookExchange.Api.Data.Migrations
                     b.Navigation("Listings");
 
                     b.Navigation("Reviews");
+                });
+
+            modelBuilder.Entity("BookExchange.Api.Trades.Entities.Trade", b =>
+                {
+                    b.Navigation("Items");
+
+                    b.Navigation("Messages");
                 });
 #pragma warning restore 612, 618
         }

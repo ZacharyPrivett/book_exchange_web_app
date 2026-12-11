@@ -11,6 +11,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using BookExchange.Api.Users.Endpoints;
 using BookExchange.Api.Books.Services;
+using BookExchange.Api.Trades.Endpoints;
+using BookExchange.Api.Trades.Hubs;
 using Azure.Extensions.AspNetCore.Configuration.Secrets;
 using Azure.Identity;
 
@@ -87,6 +89,19 @@ builder.Services.AddAuthentication(options =>
         IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey)),
         ClockSkew = TimeSpan.Zero // Remove default 5 minute tolerance
     };
+    // SignalR browser clients can't set headers on WebSocket connections, so they send the token in the query string.
+    options.Events = new JwtBearerEvents
+    {
+        OnMessageReceived = context =>
+        {
+            var accessToken = context.Request.Query["access_token"];
+            if (!string.IsNullOrEmpty(accessToken) && context.HttpContext.Request.Path.StartsWithSegments("/hubs"))
+            {
+                context.Token = accessToken;
+            }
+            return Task.CompletedTask;
+        }
+    };
 })
 .AddGoogle(options =>
 {
@@ -136,6 +151,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 builder.Services.AddScoped<IJwtService, JwtService>();
 builder.Services.AddScoped<IEmailService, EmailService>();
 builder.Services.AddHttpClient<IGoogleBooksService, GoogleBooksService>();
+builder.Services.AddSignalR();
 
 
 var app = builder.Build();
@@ -159,6 +175,8 @@ app.MapConditionsEndpoints();
 app.MapCatalogEndpoints();
 app.MapAuthEndpoints();
 app.MapUserEndpoints(); 
+app.MapTradesEndpoints();
+app.MapHub<TradeHub>("/hubs/trades");
 
 // Database migration
 await app.MigrateDbAsync();
