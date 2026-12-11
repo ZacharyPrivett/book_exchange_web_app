@@ -257,6 +257,37 @@ public static class CatalogEndpoints
         })
         .RequireAuthorization();
 
+        // PATCH /catalog/{catalogId}/library -> change the caller's shelf status and/or whether they own a copy
+        group.MapPatch("/{catalogId}/library", async (
+            int catalogId,
+            UpdateLibraryEntryDto dto,
+            ClaimsPrincipal user,
+            BookExchangeContext dbContext) =>
+        {
+            var entry = await dbContext.LibraryEntries
+                .Include(e => e.BookCatalog).ThenInclude(b => b!.Authors)
+                .FirstOrDefaultAsync(e => e.BookCatalogId == catalogId && e.UserId == user.GetUserId());
+
+            if (entry is null)
+            {
+                return Results.NotFound();
+            }
+
+            if (dto.Status is not null)
+            {
+                entry.Status = dto.Status.Value;
+            }
+            if (dto.OwnsCopy is not null)
+            {
+                entry.OwnsCopy = dto.OwnsCopy.Value;
+            }
+            entry.UpdatedAt = DateTime.UtcNow;
+
+            await dbContext.SaveChangesAsync();
+            return Results.Ok(entry.ToDto());
+        })
+        .RequireAuthorization();
+
         // DELETE /catalog/{catalogId}/library -> remove this book from the caller's bookshelf
         // (blocked while they still have an open listing of it — see below).
         group.MapDelete("/{catalogId}/library", async (
@@ -275,7 +306,7 @@ public static class CatalogEndpoints
 
             var hasOpenListing = await dbContext.Listings.AnyAsync(l =>
                 l.BookCatalogId == catalogId && l.OwnerId == userId &&
-                (l.Status == ListingStatus.Available || l.Status == ListingStatus.Pending));
+                (l.Status == ListingStatus.Available || l.Status == ListingStatus.InTrade));
             if (hasOpenListing)
             {
                 return Results.Conflict("Take down your listing of this book before removing it from your library.");
