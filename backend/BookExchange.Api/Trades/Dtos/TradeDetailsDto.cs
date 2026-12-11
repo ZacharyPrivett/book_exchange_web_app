@@ -8,6 +8,8 @@ public record class TradeDetailsDto(
     TradeStatus Status,
     string RequesterId,
     string OwnerId,
+    string RequesterName,
+    string OwnerName,
     bool IsReadOnly,
     DateTime CreatedAt,
     DateTime? UpdatedAt,

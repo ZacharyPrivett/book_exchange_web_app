@@ -71,5 +71,7 @@ public static class TradeRules
 
     private static IQueryable<Trade> TradesWithListings(BookExchangeContext db) =>
         db.Trades
-            .Include(t => t.Items).ThenInclude(i => i.Listing).ThenInclude(l => l!.BookCatalog);
+            .Include(t => t.Items).ThenInclude(i => i.Listing).ThenInclude(l => l!.BookCatalog)
+            .Include(t => t.Requester).ThenInclude(u => u!.Profile)
+            .Include(t => t.Owner).ThenInclude(u => u!.Profile);
 }
