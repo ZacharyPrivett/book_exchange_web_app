@@ -17,6 +17,9 @@ public class LibraryEntry
 
     public ShelfStatus Status { get; set; } = ShelfStatus.Read;
 
+    // False when the user has the book's content but not a copy they own, e.g. a book received in a trade.
+    public bool OwnsCopy { get; set; } = true;
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? UpdatedAt { get; set; }
 }

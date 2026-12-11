@@ -7,6 +7,7 @@ public record class LibraryEntryDto(
     List<string> Authors,
     string? CoverImageUrl,
     string Status,
+    bool OwnsCopy,
     DateTime CreatedAt,
     DateTime? UpdatedAt
 );

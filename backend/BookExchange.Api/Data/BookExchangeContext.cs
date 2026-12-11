@@ -1,5 +1,6 @@
 using BookExchange.Api.Auth.Entities;
 using BookExchange.Api.Books.Entities;
+using BookExchange.Api.Trades.Entities;
 using BookExchange.Api.Users.Entities;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -25,7 +26,13 @@ public class BookExchangeContext : IdentityDbContext<ApplicationUser>
     // Auth DbSets
     public DbSet<RefreshToken> RefreshToken => Set<RefreshToken>();
     public DbSet<UserProfile> UserProfiles => Set<UserProfile>();
+    public DbSet<UserBlock> UserBlocks => Set<UserBlock>();
 
+    // Trade DbSets
+    public DbSet<Trade> Trades => Set<Trade>();
+    public DbSet<TradeItem> TradeItems => Set<TradeItem>();
+    public DbSet<TradeMessage> TradeMessages => Set<TradeMessage>();
+    public DbSet<TradeReport> TradeReports => Set<TradeReport>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {   
@@ -85,6 +92,75 @@ public class BookExchangeContext : IdentityDbContext<ApplicationUser>
                   .WithMany(u => u.LibraryEntries)
                   .HasForeignKey(e => e.UserId)
                   .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // Configure UserBlock — one row per blocker/blocked pair. Restrict on both sides avoids
+        // SQL Server multiple-cascade-path errors.
+        modelBuilder.Entity<UserBlock>(entity =>
+        {
+            entity.HasKey(e => new { e.BlockerId, e.BlockedId });
+            entity.HasOne(e => e.Blocker)
+                  .WithMany()
+                  .HasForeignKey(e => e.BlockerId)
+                  .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(e => e.Blocked)
+                  .WithMany()
+                  .HasForeignKey(e => e.BlockedId)
+                  .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // Configure trades. User foreign keys are Restrict (SQL Server would otherwise reject
+        // the multiple cascade paths); trade children cascade with their parent trade.
+        modelBuilder.Entity<Trade>(entity =>
+        {
+            entity.HasOne(e => e.Requester)
+                  .WithMany()
+                  .HasForeignKey(e => e.RequesterId)
+                  .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(e => e.Owner)
+                  .WithMany()
+                  .HasForeignKey(e => e.OwnerId)
+                  .OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(e => e.RequesterId);
+            entity.HasIndex(e => e.OwnerId);
+        });
+
+        modelBuilder.Entity<TradeItem>(entity =>
+        {
+            entity.HasOne(e => e.Trade)
+                  .WithMany(t => t.Items)
+                  .HasForeignKey(e => e.TradeId)
+                  .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(e => e.Listing)
+                  .WithMany()
+                  .HasForeignKey(e => e.ListingId)
+                  .OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(e => new { e.TradeId, e.ListingId }).IsUnique();
+        });
+
+        modelBuilder.Entity<TradeMessage>(entity =>
+        {
+            entity.HasOne(e => e.Trade)
+                  .WithMany(t => t.Messages)
+                  .HasForeignKey(e => e.TradeId)
+                  .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(e => e.Sender)
+                  .WithMany()
+                  .HasForeignKey(e => e.SenderId)
+                  .OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(e => new { e.TradeId, e.SentAt });
+        });
+
+        modelBuilder.Entity<TradeReport>(entity =>
+        {
+            entity.HasOne(e => e.Trade)
+                  .WithMany()
+                  .HasForeignKey(e => e.TradeId)
+                  .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(e => e.Reporter)
+                  .WithMany()
+                  .HasForeignKey(e => e.ReporterId)
+                  .OnDelete(DeleteBehavior.Restrict);
         });
 
         // Configure RefreshToken
