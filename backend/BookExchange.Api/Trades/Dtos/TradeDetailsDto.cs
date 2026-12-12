@@ -31,5 +31,7 @@ public record class TradeItemDto(
     string OwnerId,
     TradeItemSide Side,
     bool CreatedOnTheFly,
-    ListingStatus ListingStatus
+    ListingStatus ListingStatus,
+    int BookCatalogId,
+    string? CoverImageUrl
 );

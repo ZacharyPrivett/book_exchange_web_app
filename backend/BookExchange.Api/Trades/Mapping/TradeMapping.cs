@@ -35,7 +35,9 @@ public static class TradeMapping
                 i.Listing.OwnerId,
                 i.Side,
                 i.CreatedOnTheFly,
-                i.Listing.Status))
+                i.Listing.Status,
+                i.Listing.BookCatalogId,
+                i.Listing.BookCatalog.CoverImageUrl))
             .ToList());
 
     private static string DisplayNameOf(ApplicationUser? user) =>

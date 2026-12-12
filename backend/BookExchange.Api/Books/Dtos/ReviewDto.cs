@@ -5,6 +5,7 @@ public record class ReviewDto(
     int BookCatalogId,
     decimal Rating,
     string? ReviewText,
+    string ReviewerId,
     string ReviewerDisplayName,
     DateTime CreatedAt,
     DateTime? UpdatedAt,

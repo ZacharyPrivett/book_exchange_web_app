@@ -505,6 +505,16 @@ public static class TradesEndpoints
             foreach (var item in trade.Items)
             {
                 item.Listing!.Status = ListingStatus.ReturnInProgress;
+
+                // Both parties have now read what they received, so the received book is no longer "Currently reading".
+                var receiverId = item.Side == TradeItemSide.Requested ? trade.RequesterId : trade.OwnerId;
+                var entry = await db.LibraryEntries.FirstOrDefaultAsync(e =>
+                    e.UserId == receiverId && e.BookCatalogId == item.Listing.BookCatalogId);
+                if (entry is not null)
+                {
+                    entry.Status = ShelfStatus.Read;
+                    entry.UpdatedAt = now;
+                }
             }
         }
 

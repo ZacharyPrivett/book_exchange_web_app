@@ -1,5 +1,6 @@
 using BookExchange.Api.Auth.Entities;
 using BookExchange.Api.Books.Entities;
+using BookExchange.Api.Messages.Entities;
 using BookExchange.Api.Trades.Entities;
 using BookExchange.Api.Users.Entities;
 using Microsoft.AspNetCore.Identity;
@@ -27,6 +28,11 @@ public class BookExchangeContext : IdentityDbContext<ApplicationUser>
     public DbSet<RefreshToken> RefreshToken => Set<RefreshToken>();
     public DbSet<UserProfile> UserProfiles => Set<UserProfile>();
     public DbSet<UserBlock> UserBlocks => Set<UserBlock>();
+    public DbSet<UserPrivacySettings> UserPrivacySettings => Set<UserPrivacySettings>();
+    public DbSet<FriendRequest> FriendRequests => Set<FriendRequest>();
+    public DbSet<Friendship> Friendships => Set<Friendship>();
+    public DbSet<UserFollow> UserFollows => Set<UserFollow>();
+    public DbSet<DirectMessage> DirectMessages => Set<DirectMessage>();
 
     // Trade DbSets
     public DbSet<Trade> Trades => Set<Trade>();
@@ -107,6 +113,73 @@ public class BookExchangeContext : IdentityDbContext<ApplicationUser>
                   .WithMany()
                   .HasForeignKey(e => e.BlockedId)
                   .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // Friend requests — one pending request per requester/recipient pair.
+        modelBuilder.Entity<FriendRequest>(entity =>
+        {
+            entity.HasIndex(e => new { e.RequesterId, e.RecipientId }).IsUnique();
+            entity.HasOne(e => e.Requester)
+                  .WithMany()
+                  .HasForeignKey(e => e.RequesterId)
+                  .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(e => e.Recipient)
+                  .WithMany()
+                  .HasForeignKey(e => e.RecipientId)
+                  .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // Friendships — both directions are stored, so each friendship is two rows.
+        modelBuilder.Entity<Friendship>(entity =>
+        {
+            entity.HasKey(e => new { e.UserId, e.FriendId });
+            entity.HasOne(e => e.User)
+                  .WithMany()
+                  .HasForeignKey(e => e.UserId)
+                  .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(e => e.Friend)
+                  .WithMany()
+                  .HasForeignKey(e => e.FriendId)
+                  .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // Follows — one row per follower/followee pair.
+        modelBuilder.Entity<UserFollow>(entity =>
+        {
+            entity.HasKey(e => new { e.FollowerId, e.FolloweeId });
+            entity.HasOne(e => e.Follower)
+                  .WithMany()
+                  .HasForeignKey(e => e.FollowerId)
+                  .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(e => e.Followee)
+                  .WithMany()
+                  .HasForeignKey(e => e.FolloweeId)
+                  .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // Direct messages — both user foreign keys are Restrict, like the other social tables.
+        modelBuilder.Entity<DirectMessage>(entity =>
+        {
+            entity.Property(e => e.Body).HasMaxLength(2000);
+            entity.HasIndex(e => new { e.SenderId, e.RecipientId, e.CreatedAt });
+            entity.HasOne(e => e.Sender)
+                  .WithMany()
+                  .HasForeignKey(e => e.SenderId)
+                  .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(e => e.Recipient)
+                  .WithMany()
+                  .HasForeignKey(e => e.RecipientId)
+                  .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // Configure UserPrivacySettings — one row per user, removed along with the user.
+        modelBuilder.Entity<UserPrivacySettings>(entity =>
+        {
+            entity.HasKey(e => e.UserId);
+            entity.HasOne(e => e.User)
+                  .WithMany()
+                  .HasForeignKey(e => e.UserId)
+                  .OnDelete(DeleteBehavior.Cascade);
         });
 
         // Configure trades. User foreign keys are Restrict (SQL Server would otherwise reject
