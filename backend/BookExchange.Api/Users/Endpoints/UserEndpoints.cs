@@ -44,6 +44,11 @@ public static class UserEndpoints
             .WithName("UnblockUser")
             .Produces(StatusCodes.Status204NoContent);
 
+        // Users the current user has blocked, so they can be unblocked from the profile page
+        userGroup.MapGet("blocks", GetBlockedUsers)
+            .WithName("GetBlockedUsers")
+            .Produces<List<BlockedUserDto>>(StatusCodes.Status200OK);
+
         // Search active users by display name (excludes users blocked in either direction)
         userGroup.MapGet("search", SearchUsers)
             .WithName("SearchUsers")
@@ -70,6 +75,12 @@ public static class UserEndpoints
             .RequireAuthorization("Admin")
             .WithName("GetAllUsers")
             .Produces<List<UserProfileDto>>(StatusCodes.Status200OK);
+
+        // Delete current user's account (requires the current password)
+        userGroup.MapDelete("me", DeleteCurrentUser)
+            .WithName("DeleteCurrentUser")
+            .Produces(StatusCodes.Status204NoContent)
+            .Produces(StatusCodes.Status400BadRequest);
 
         // Delete user (Admin only)
         userGroup.MapDelete("{userId}", DeleteUser)
@@ -105,6 +116,7 @@ public static class UserEndpoints
 
         var roles = await userManager.GetRolesAsync(user);
 
+        var hasPassword = await userManager.HasPasswordAsync(user);
         var userDto = new UserProfileDto(
             user.Id,
             user.Email!,
@@ -114,7 +126,8 @@ public static class UserEndpoints
             profile.PhoneNumber,
             profile.AvatarUrl,
             profile.Age,
-            roles.ToList()
+            roles.ToList(),
+            hasPassword
         );
 
         return Results.Ok(userDto);
@@ -151,6 +164,15 @@ public static class UserEndpoints
             return Results.BadRequest(new { message = "First name, last name, and display name are required" });
         }
 
+        if (!string.IsNullOrWhiteSpace(dto.Age))
+        {
+            var ageError = UserProfileRules.ValidateAdultAge(dto.Age);
+            if (ageError != null)
+            {
+                return Results.BadRequest(new { message = ageError });
+            }
+        }
+
         var displayName = dto.DisplayName.Trim();
 
         // Display name must be unique across other users' profiles
@@ -173,6 +195,7 @@ public static class UserEndpoints
 
         var roles = await userManager.GetRolesAsync(user);
 
+        var hasPassword = await userManager.HasPasswordAsync(user);
         return Results.Ok(new UserProfileDto(
             user.Id,
             user.Email!,
@@ -182,7 +205,8 @@ public static class UserEndpoints
             profile.PhoneNumber,
             profile.AvatarUrl,
             profile.Age,
-            roles.ToList()
+            roles.ToList(),
+            hasPassword
         ));
     }
 
@@ -238,6 +262,19 @@ public static class UserEndpoints
             .ExecuteDeleteAsync();
 
         return Results.NoContent();
+    }
+
+    private static async Task<IResult> GetBlockedUsers(
+        ClaimsPrincipal claimsPrincipal,
+        BookExchangeContext context)
+    {
+        var blockerId = claimsPrincipal.GetUserId();
+        var blocked = await context.UserBlocks
+            .Where(b => b.BlockerId == blockerId)
+            .Join(context.UserProfiles, b => b.BlockedId, p => p.UserId, (b, p) => new BlockedUserDto(p.UserId, p.DisplayName))
+            .ToListAsync();
+
+        return Results.Ok(blocked);
     }
 
     private static async Task<IResult> SearchUsers(
@@ -474,6 +511,7 @@ public static class UserEndpoints
             if (profile == null) continue; // Skips users without profiles
 
             var roles = await userManager.GetRolesAsync(user);
+            var hasPassword = await userManager.HasPasswordAsync(user);
             userDtos.Add(new UserProfileDto(
                 user.Id,
                 user.Email!,
@@ -483,16 +521,55 @@ public static class UserEndpoints
                 profile.PhoneNumber,
                 profile.AvatarUrl,
                 profile.Age,
-                roles.ToList()
+                roles.ToList(),
+                hasPassword
             ));
         }
 
         return Results.Ok(userDtos);
     }
 
+    private static async Task<IResult> DeleteCurrentUser(
+        DeleteAccountDto dto,
+        ClaimsPrincipal claimsPrincipal,
+        UserManager<ApplicationUser> userManager,
+        BookExchangeContext context)
+    {
+        var userId = claimsPrincipal.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (userId == null)
+        {
+            return Results.Unauthorized();
+        }
+
+        var user = await userManager.FindByIdAsync(userId);
+        if (user == null || !user.IsActive)
+        {
+            return Results.NotFound();
+        }
+
+        // Confirm before deleting so a stolen access token alone can't delete the account.
+        // Accounts with a password must re-enter it. Google/Microsoft-only accounts type DELETE instead.
+        if (await userManager.HasPasswordAsync(user))
+        {
+            if (string.IsNullOrEmpty(dto.Password) || !await userManager.CheckPasswordAsync(user, dto.Password))
+            {
+                return Results.BadRequest(new { message = "Password is incorrect" });
+            }
+        }
+        else if (dto.Confirmation != "DELETE")
+        {
+            return Results.BadRequest(new { message = "Type DELETE to confirm" });
+        }
+
+        await AccountDeletion.DeleteAccountAsync(context, userManager, user);
+
+        return Results.NoContent();
+    }
+
     private static async Task<IResult> DeleteUser(
         string userId,
-        UserManager<ApplicationUser> userManager)
+        UserManager<ApplicationUser> userManager,
+        BookExchangeContext context)
     {
         var user = await userManager.FindByIdAsync(userId);
         if (user == null)
@@ -500,11 +577,10 @@ public static class UserEndpoints
             return Results.NotFound();
         }    
 
-        user.IsActive = false;
-        user.DeletedAt = DateTime.UtcNow;
-        await userManager.UpdateAsync(user);
+        await AccountDeletion.DeleteAccountAsync(context, userManager, user);
 
         return Results.NoContent();
     }
+
     
 }

@@ -2,6 +2,7 @@ using System.Security.Claims;
 using BookExchange.Api.Auth.Dtos;
 using BookExchange.Api.Auth.Entities;
 using BookExchange.Api.Auth.Services;
+using BookExchange.Api.Users;
 using BookExchange.Api.Users.Entities;
 using BookExchange.Api.Data;
 using Microsoft.AspNetCore.Identity;
@@ -86,6 +87,12 @@ public static class AuthEndpoints
         IConfiguration configuration,
         BookExchangeContext context)
     {
+        var ageError = UserProfileRules.ValidateAdultAge(dto.Age);
+        if (ageError != null)
+        {
+            return Results.BadRequest(new { message = ageError });
+        }
+
         // Check if user already exist
         var existingUser = await userManager.FindByEmailAsync(dto.Email);
 
@@ -138,7 +145,7 @@ public static class AuthEndpoints
         // Generate email confirmation token
         var emailToken = await userManager.GenerateEmailConfirmationTokenAsync(user);
         var frontendUrl = configuration["AppUrls:FrontendUrl"];
-        var confirmationLink = $"{frontendUrl}/auth/confimr-email?userId={user.Id}$token={Uri.EscapeDataString(emailToken)}";
+        var confirmationLink = $"{frontendUrl}/auth/confirm-email?userId={user.Id}$token={Uri.EscapeDataString(emailToken)}";
 
         // Send confirmation email 
         await emailService.SendEmailConfirmationAsync(user.Email!, confirmationLink);
@@ -170,6 +177,12 @@ public static class AuthEndpoints
     {
         var user = await userManager.FindByEmailAsync(dto.Email);
         if (user == null)
+        {
+            return Results.Unauthorized();
+        }
+
+        // Soft-deleted accounts must not sign in.
+        if (!user.IsActive)
         {
             return Results.Unauthorized();
         }
