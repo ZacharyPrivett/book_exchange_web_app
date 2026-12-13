@@ -32,7 +32,7 @@ public class AccountDeletionTests(SqlServerFixture fixture)
         await new FriendService(context).AddFriendshipAsync("alice", "bob");
         await context.SaveChangesAsync();
 
-        await AccountDeletion.DeleteAccountAsync(context, userManager, alice);
+        await new AccountDeletionService(context, userManager).DeleteAccountAsync(alice);
 
         var deleted = await context.Users.SingleAsync(u => u.Id == "alice");
         Assert.False(deleted.IsActive);

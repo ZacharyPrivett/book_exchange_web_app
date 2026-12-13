@@ -18,7 +18,7 @@ public class MessagingServiceTests(SqlServerFixture fixture)
         var friends = new FriendService(context);
         await friends.AddFriendshipAsync("alice", "bob");
         await context.SaveChangesAsync();
-        var messaging = new MessagingService(context, friends);
+        var messaging = new MessagingService(context, friends, new UserPrivacyService(context));
 
         Assert.True(await messaging.CanMessageAsync("alice", "bob"));
         Assert.False(await messaging.CanMessageAsync("alice", "carol"));
@@ -36,7 +36,7 @@ public class MessagingServiceTests(SqlServerFixture fixture)
             MessagePermission = MessagePermission.Everyone
         });
         await context.SaveChangesAsync();
-        var messaging = new MessagingService(context, new FriendService(context));
+        var messaging = new MessagingService(context, new FriendService(context), new UserPrivacyService(context));
 
         Assert.True(await messaging.CanMessageAsync("alice", "carol"));
     }
@@ -55,7 +55,7 @@ public class MessagingServiceTests(SqlServerFixture fixture)
             MessagePermission = MessagePermission.Nobody
         });
         await context.SaveChangesAsync();
-        var messaging = new MessagingService(context, friends);
+        var messaging = new MessagingService(context, friends, new UserPrivacyService(context));
 
         Assert.False(await messaging.CanMessageAsync("alice", "bob"));
     }
@@ -73,7 +73,7 @@ public class MessagingServiceTests(SqlServerFixture fixture)
         });
         context.UserBlocks.Add(new UserBlock { BlockerId = "bob", BlockedId = "alice" });
         await context.SaveChangesAsync();
-        var messaging = new MessagingService(context, new FriendService(context));
+        var messaging = new MessagingService(context, new FriendService(context), new UserPrivacyService(context));
 
         Assert.False(await messaging.CanMessageAsync("alice", "bob"));
     }
