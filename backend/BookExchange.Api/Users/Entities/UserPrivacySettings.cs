@@ -2,7 +2,7 @@ using BookExchange.Api.Auth.Entities;
 
 namespace BookExchange.Api.Users.Entities;
 
-// One row per user. A user with no row uses these defaults (see UserProfileRules.GetSettingsAsync).
+// One row per user. A user with no row uses these defaults (see UserPrivacyService.GetSettingsAsync).
 public class UserPrivacySettings
 {
     public required string UserId { get; set; }

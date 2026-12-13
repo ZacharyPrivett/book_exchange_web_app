@@ -9,6 +9,7 @@ using BookExchange.Api.Trades.Hubs;
 using BookExchange.Api.Users.Dtos;
 using BookExchange.Api.Users.Entities;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
@@ -71,7 +72,7 @@ public static class UserEndpoints
             .Produces(StatusCodes.Status400BadRequest);
 
         // Get all users (Admin only)
-        userGroup.Map("", GetAllUsers)
+        userGroup.MapGet("", GetAllUsers)
             .RequireAuthorization("Admin")
             .WithName("GetAllUsers")
             .Produces<List<UserProfileDto>>(StatusCodes.Status200OK);
@@ -166,7 +167,7 @@ public static class UserEndpoints
 
         if (!string.IsNullOrWhiteSpace(dto.Age))
         {
-            var ageError = UserProfileRules.ValidateAdultAge(dto.Age);
+            var ageError = UserProfileValidator.ValidateAdultAge(dto.Age);
             if (ageError != null)
             {
                 return Results.BadRequest(new { message = ageError });
@@ -308,6 +309,7 @@ public static class UserEndpoints
         BookExchangeContext context,
         IFriendService friendService,
         IMessagingService messagingService,
+        IUserPrivacyService privacyService,
         bool previewAsOthers = false)
     {
         var viewerId = claimsPrincipal.GetUserId();
@@ -321,12 +323,12 @@ public static class UserEndpoints
         }
 
         // Blocked users get the same response as a missing user, so the block isn't revealed.
-        if (!isSelf && await UserProfileRules.IsBlockedEitherWayAsync(context, viewerId, userId))
+        if (!isSelf && await privacyService.IsBlockedEitherWayAsync(viewerId, userId))
         {
             return Results.NotFound();
         }
 
-        var settings = await UserProfileRules.GetSettingsAsync(context, userId);
+        var settings = await privacyService.GetSettingsAsync(userId);
         var isFriend = !isSelf && await friendService.AreFriendsAsync(viewerId, userId);
         // The owner sees everything unless they ask to preview the profile as other users see it.
         bool ownerBypass = isSelf && !previewAsOthers;
@@ -445,10 +447,10 @@ public static class UserEndpoints
 
     private static async Task<IResult> GetPrivacySettings(
         ClaimsPrincipal claimsPrincipal,
-        BookExchangeContext context)
+        IUserPrivacyService privacyService)
     {
         var userId = claimsPrincipal.GetUserId();
-        var settings = await UserProfileRules.GetSettingsAsync(context, userId);
+        var settings = await privacyService.GetSettingsAsync(userId);
 
         return Results.Ok(new UserPrivacySettingsDto(
             settings.LibraryVisibility,
@@ -530,10 +532,10 @@ public static class UserEndpoints
     }
 
     private static async Task<IResult> DeleteCurrentUser(
-        DeleteAccountDto dto,
+        [FromBody] DeleteAccountDto dto,
         ClaimsPrincipal claimsPrincipal,
         UserManager<ApplicationUser> userManager,
-        BookExchangeContext context)
+        IAccountDeletionService accountDeletion)
     {
         var userId = claimsPrincipal.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (userId == null)
@@ -561,7 +563,7 @@ public static class UserEndpoints
             return Results.BadRequest(new { message = "Type DELETE to confirm" });
         }
 
-        await AccountDeletion.DeleteAccountAsync(context, userManager, user);
+        await accountDeletion.DeleteAccountAsync(user);
 
         return Results.NoContent();
     }
@@ -569,7 +571,7 @@ public static class UserEndpoints
     private static async Task<IResult> DeleteUser(
         string userId,
         UserManager<ApplicationUser> userManager,
-        BookExchangeContext context)
+        IAccountDeletionService accountDeletion)
     {
         var user = await userManager.FindByIdAsync(userId);
         if (user == null)
@@ -577,7 +579,7 @@ public static class UserEndpoints
             return Results.NotFound();
         }    
 
-        await AccountDeletion.DeleteAccountAsync(context, userManager, user);
+        await accountDeletion.DeleteAccountAsync(user);
 
         return Results.NoContent();
     }

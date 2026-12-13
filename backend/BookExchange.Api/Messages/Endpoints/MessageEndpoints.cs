@@ -85,12 +85,13 @@ public static class MessageEndpoints
     private static async Task<IResult> GetHistory(
         string userId,
         ClaimsPrincipal claimsPrincipal,
-        BookExchangeContext context)
+        BookExchangeContext context,
+        IUserPrivacyService privacyService)
     {
         var viewerId = claimsPrincipal.GetUserId();
 
         // Blocked users get the same response as a missing conversation.
-        if (await UserProfileRules.IsBlockedEitherWayAsync(context, viewerId, userId))
+        if (await privacyService.IsBlockedEitherWayAsync(viewerId, userId))
         {
             return Results.NotFound();
         }

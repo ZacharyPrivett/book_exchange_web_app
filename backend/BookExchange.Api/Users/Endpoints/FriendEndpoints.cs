@@ -267,7 +267,8 @@ public static class FriendEndpoints
         string userId,
         ClaimsPrincipal claimsPrincipal,
         BookExchangeContext context,
-        IFriendService friendService)
+        IFriendService friendService,
+        IUserPrivacyService privacyService)
     {
         var requesterId = claimsPrincipal.GetUserId();
         if (requesterId == userId)
@@ -281,7 +282,7 @@ public static class FriendEndpoints
         }
 
         // Blocked in either direction looks like a missing user, same as the profile endpoint.
-        if (await UserProfileRules.IsBlockedEitherWayAsync(context, requesterId, userId))
+        if (await privacyService.IsBlockedEitherWayAsync(requesterId, userId))
         {
             return Results.NotFound();
         }
@@ -309,7 +310,8 @@ public static class FriendEndpoints
         int requestId,
         ClaimsPrincipal claimsPrincipal,
         BookExchangeContext context,
-        IFriendService friendService)
+        IFriendService friendService,
+        IUserPrivacyService privacyService)
     {
         var userId = claimsPrincipal.GetUserId();
         var request = await context.FriendRequests
@@ -319,7 +321,7 @@ public static class FriendEndpoints
             return Results.NotFound();
         }
 
-        if (await UserProfileRules.IsBlockedEitherWayAsync(context, request.RequesterId, userId))
+        if (await privacyService.IsBlockedEitherWayAsync(request.RequesterId, userId))
         {
             return Results.NotFound();
         }
@@ -409,7 +411,8 @@ public static class FriendEndpoints
     private static async Task<IResult> Follow(
         string userId,
         ClaimsPrincipal claimsPrincipal,
-        BookExchangeContext context)
+        BookExchangeContext context,
+        IUserPrivacyService privacyService)
     {
         var followerId = claimsPrincipal.GetUserId();
         if (followerId == userId)
@@ -422,7 +425,7 @@ public static class FriendEndpoints
             return Results.NotFound();
         }
 
-        if (await UserProfileRules.IsBlockedEitherWayAsync(context, followerId, userId))
+        if (await privacyService.IsBlockedEitherWayAsync(followerId, userId))
         {
             return Results.NotFound();
         }

@@ -15,7 +15,10 @@ public interface IMessagingService
     Task<DirectMessage?> SendAsync(string senderId, string recipientId, string body);
 }
 
-public class MessagingService(BookExchangeContext context, IFriendService friendService) : IMessagingService
+public class MessagingService(
+    BookExchangeContext context,
+    IFriendService friendService,
+    IUserPrivacyService privacyService) : IMessagingService
 {
     public async Task<bool> CanMessageAsync(string senderId, string recipientId)
     {
@@ -30,12 +33,12 @@ public class MessagingService(BookExchangeContext context, IFriendService friend
             return false;
         }
 
-        if (await UserProfileRules.IsBlockedEitherWayAsync(context, senderId, recipientId))
+        if (await privacyService.IsBlockedEitherWayAsync(senderId, recipientId))
         {
             return false;
         }
 
-        var settings = await UserProfileRules.GetSettingsAsync(context, recipientId);
+        var settings = await privacyService.GetSettingsAsync(recipientId);
         return settings.MessagePermission switch
         {
             MessagePermission.Everyone => true,

@@ -1,10 +1,8 @@
 using BookExchange.Api.Auth.Entities;
 using BookExchange.Api.Books.Entities;
 using BookExchange.Api.Data;
-using BookExchange.Api.Messages.Entities;
 using BookExchange.Api.Trades;
 using BookExchange.Api.Trades.Entities;
-using BookExchange.Api.Users.Entities;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,14 +10,13 @@ namespace BookExchange.Api.Users;
 
 // Erases a user's personal data and social connections. The login row is kept but disabled, and completed
 // trades and reports stay so the other party's record and any safety report remain intact.
-public static class AccountDeletion
+public class AccountDeletionService(
+    BookExchangeContext db,
+    UserManager<ApplicationUser> userManager) : IAccountDeletionService
 {
     public const string AccountDeletedReason = "This trade was cancelled because a member deleted their account.";
 
-    public static async Task DeleteAccountAsync(
-        BookExchangeContext db,
-        UserManager<ApplicationUser> userManager,
-        ApplicationUser user)
+    public async Task DeleteAccountAsync(ApplicationUser user)
     {
         var userId = user.Id;
         var now = DateTime.UtcNow;

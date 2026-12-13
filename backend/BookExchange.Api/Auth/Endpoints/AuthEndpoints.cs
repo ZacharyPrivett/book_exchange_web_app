@@ -87,7 +87,7 @@ public static class AuthEndpoints
         IConfiguration configuration,
         BookExchangeContext context)
     {
-        var ageError = UserProfileRules.ValidateAdultAge(dto.Age);
+        var ageError = UserProfileValidator.ValidateAdultAge(dto.Age);
         if (ageError != null)
         {
             return Results.BadRequest(new { message = ageError });
