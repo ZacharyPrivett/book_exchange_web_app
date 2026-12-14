@@ -14,6 +14,7 @@ public record class ListingDetailsDto(
     string ConditionName,
     string Status,
     string? Notes,
+    string OwnerId,
     string OwnerDisplayName,
     DateTime CreatedAt,
     bool IsOwner

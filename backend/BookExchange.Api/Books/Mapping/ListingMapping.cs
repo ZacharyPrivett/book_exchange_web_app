@@ -34,6 +34,7 @@ public static class ListingMapping
             listing.Condition!.Name,
             listing.Status.ToString(),
             listing.Notes,
+            listing.OwnerId,
             listing.Owner?.Profile?.DisplayName ?? listing.Owner?.UserName ?? "Unknown",
             listing.CreatedAt,
             currentUserId is not null && currentUserId == listing.OwnerId);

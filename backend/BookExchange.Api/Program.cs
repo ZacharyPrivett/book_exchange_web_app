@@ -9,9 +9,13 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using BookExchange.Api.Users;
 using BookExchange.Api.Users.Endpoints;
 using BookExchange.Api.Books.Services;
 using BookExchange.Api.Trades.Endpoints;
+using BookExchange.Api.Messages.Endpoints;
+using BookExchange.Api.Messages.Hubs;
+using BookExchange.Api.Messages;
 using BookExchange.Api.Trades.Hubs;
 using Azure.Extensions.AspNetCore.Configuration.Secrets;
 using Azure.Identity;
@@ -150,6 +154,10 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 // Register services
 builder.Services.AddScoped<IJwtService, JwtService>();
 builder.Services.AddScoped<IEmailService, EmailService>();
+builder.Services.AddScoped<IFriendService, FriendService>();
+builder.Services.AddScoped<IUserPrivacyService, UserPrivacyService>();
+builder.Services.AddScoped<IAccountDeletionService, AccountDeletionService>();
+builder.Services.AddScoped<IMessagingService, MessagingService>();
 builder.Services.AddHttpClient<IGoogleBooksService, GoogleBooksService>();
 builder.Services.AddSignalR();
 
@@ -175,8 +183,11 @@ app.MapConditionsEndpoints();
 app.MapCatalogEndpoints();
 app.MapAuthEndpoints();
 app.MapUserEndpoints(); 
+app.MapFriendEndpoints();
+app.MapMessageEndpoints();
 app.MapTradesEndpoints();
 app.MapHub<TradeHub>("/hubs/trades");
+app.MapHub<DirectMessageHub>("/hubs/messages");
 
 // Database migration
 await app.MigrateDbAsync();

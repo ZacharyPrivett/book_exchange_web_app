@@ -405,6 +405,42 @@ namespace BookExchange.Api.Data.Migrations
                     b.ToTable("Reviews");
                 });
 
+            modelBuilder.Entity("BookExchange.Api.Messages.Entities.DirectMessage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ReadAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RecipientId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("SenderId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RecipientId");
+
+                    b.HasIndex("SenderId", "RecipientId", "CreatedAt");
+
+                    b.ToTable("DirectMessages");
+                });
+
             modelBuilder.Entity("BookExchange.Api.Trades.Entities.Trade", b =>
                 {
                     b.Property<int>("Id")
@@ -558,6 +594,53 @@ namespace BookExchange.Api.Data.Migrations
                     b.ToTable("TradeReports");
                 });
 
+            modelBuilder.Entity("BookExchange.Api.Users.Entities.FriendRequest", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RecipientId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("RequesterId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RecipientId");
+
+                    b.HasIndex("RequesterId", "RecipientId")
+                        .IsUnique();
+
+                    b.ToTable("FriendRequests");
+                });
+
+            modelBuilder.Entity("BookExchange.Api.Users.Entities.Friendship", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("FriendId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("UserId", "FriendId");
+
+                    b.HasIndex("FriendId");
+
+                    b.ToTable("Friendships");
+                });
+
             modelBuilder.Entity("BookExchange.Api.Users.Entities.UserBlock", b =>
                 {
                     b.Property<string>("BlockerId")
@@ -574,6 +657,52 @@ namespace BookExchange.Api.Data.Migrations
                     b.HasIndex("BlockedId");
 
                     b.ToTable("UserBlocks");
+                });
+
+            modelBuilder.Entity("BookExchange.Api.Users.Entities.UserFollow", b =>
+                {
+                    b.Property<string>("FollowerId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("FolloweeId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("FollowerId", "FolloweeId");
+
+                    b.HasIndex("FolloweeId");
+
+                    b.ToTable("UserFollows");
+                });
+
+            modelBuilder.Entity("BookExchange.Api.Users.Entities.UserPrivacySettings", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("FriendsVisibility")
+                        .HasColumnType("int");
+
+                    b.Property<int>("LibraryVisibility")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ListingsVisibility")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MessagePermission")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ReviewsVisibility")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("UserPrivacySettings");
                 });
 
             modelBuilder.Entity("BookExchange.Api.Users.Entities.UserProfile", b =>
@@ -894,6 +1023,25 @@ namespace BookExchange.Api.Data.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("BookExchange.Api.Messages.Entities.DirectMessage", b =>
+                {
+                    b.HasOne("BookExchange.Api.Auth.Entities.ApplicationUser", "Recipient")
+                        .WithMany()
+                        .HasForeignKey("RecipientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("BookExchange.Api.Auth.Entities.ApplicationUser", "Sender")
+                        .WithMany()
+                        .HasForeignKey("SenderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Recipient");
+
+                    b.Navigation("Sender");
+                });
+
             modelBuilder.Entity("BookExchange.Api.Trades.Entities.Trade", b =>
                 {
                     b.HasOne("BookExchange.Api.Auth.Entities.ApplicationUser", "Owner")
@@ -970,6 +1118,44 @@ namespace BookExchange.Api.Data.Migrations
                     b.Navigation("Trade");
                 });
 
+            modelBuilder.Entity("BookExchange.Api.Users.Entities.FriendRequest", b =>
+                {
+                    b.HasOne("BookExchange.Api.Auth.Entities.ApplicationUser", "Recipient")
+                        .WithMany()
+                        .HasForeignKey("RecipientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("BookExchange.Api.Auth.Entities.ApplicationUser", "Requester")
+                        .WithMany()
+                        .HasForeignKey("RequesterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Recipient");
+
+                    b.Navigation("Requester");
+                });
+
+            modelBuilder.Entity("BookExchange.Api.Users.Entities.Friendship", b =>
+                {
+                    b.HasOne("BookExchange.Api.Auth.Entities.ApplicationUser", "Friend")
+                        .WithMany()
+                        .HasForeignKey("FriendId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("BookExchange.Api.Auth.Entities.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Friend");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("BookExchange.Api.Users.Entities.UserBlock", b =>
                 {
                     b.HasOne("BookExchange.Api.Auth.Entities.ApplicationUser", "Blocked")
@@ -987,6 +1173,36 @@ namespace BookExchange.Api.Data.Migrations
                     b.Navigation("Blocked");
 
                     b.Navigation("Blocker");
+                });
+
+            modelBuilder.Entity("BookExchange.Api.Users.Entities.UserFollow", b =>
+                {
+                    b.HasOne("BookExchange.Api.Auth.Entities.ApplicationUser", "Followee")
+                        .WithMany()
+                        .HasForeignKey("FolloweeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("BookExchange.Api.Auth.Entities.ApplicationUser", "Follower")
+                        .WithMany()
+                        .HasForeignKey("FollowerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Followee");
+
+                    b.Navigation("Follower");
+                });
+
+            modelBuilder.Entity("BookExchange.Api.Users.Entities.UserPrivacySettings", b =>
+                {
+                    b.HasOne("BookExchange.Api.Auth.Entities.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("BookExchange.Api.Users.Entities.UserProfile", b =>

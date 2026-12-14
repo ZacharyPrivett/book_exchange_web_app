@@ -8,6 +8,8 @@ public record class TradeDetailsDto(
     TradeStatus Status,
     string RequesterId,
     string OwnerId,
+    string RequesterName,
+    string OwnerName,
     bool IsReadOnly,
     DateTime CreatedAt,
     DateTime? UpdatedAt,
@@ -29,5 +31,7 @@ public record class TradeItemDto(
     string OwnerId,
     TradeItemSide Side,
     bool CreatedOnTheFly,
-    ListingStatus ListingStatus
+    ListingStatus ListingStatus,
+    int BookCatalogId,
+    string? CoverImageUrl
 );

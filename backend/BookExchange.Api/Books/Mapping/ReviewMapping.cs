@@ -13,6 +13,7 @@ public static class ReviewMapping
             review.BookCatalogId,
             review.Rating,
             review.ReviewText,
+            review.UserId,
             review.User?.Profile?.DisplayName ?? review.User?.UserName ?? "Unknown",
             review.CreatedAt,
             review.UpdatedAt,
