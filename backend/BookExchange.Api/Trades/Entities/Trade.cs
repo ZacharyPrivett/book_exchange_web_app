@@ -26,6 +26,10 @@ public class Trade
     // requested books clears both acceptances.
     public DateTime? RequesterAcceptedAt { get; set; }
     public DateTime? OwnerAcceptedAt { get; set; }
+
+    // The trade safety notice version each party saw when they accepted (see LegalVersions.TradeSafety).
+    public string? RequesterSafetyVersion { get; set; }
+    public string? OwnerSafetyVersion { get; set; }
     public DateTime? RequesterExchangedAt { get; set; }
     public DateTime? OwnerExchangedAt { get; set; }
     public DateTime? RequesterReadyToReturnAt { get; set; }

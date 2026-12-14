@@ -1,5 +1,6 @@
 using BookExchange.Api.Auth.Entities;
 using BookExchange.Api.Books.Entities;
+using BookExchange.Api.Legal.Entities;
 using BookExchange.Api.Messages.Entities;
 using BookExchange.Api.Trades.Entities;
 using BookExchange.Api.Users.Entities;
@@ -33,6 +34,9 @@ public class BookExchangeContext : IdentityDbContext<ApplicationUser>
     public DbSet<Friendship> Friendships => Set<Friendship>();
     public DbSet<UserFollow> UserFollows => Set<UserFollow>();
     public DbSet<DirectMessage> DirectMessages => Set<DirectMessage>();
+
+    // Legal DbSets
+    public DbSet<UserLegalAcceptance> UserLegalAcceptances => Set<UserLegalAcceptance>();
 
     // Trade DbSets
     public DbSet<Trade> Trades => Set<Trade>();
@@ -182,10 +186,23 @@ public class BookExchangeContext : IdentityDbContext<ApplicationUser>
                   .OnDelete(DeleteBehavior.Cascade);
         });
 
+        // Configure UserLegalAcceptance — an append-only consent record, so deleting a user is blocked while rows exist.
+        modelBuilder.Entity<UserLegalAcceptance>(entity =>
+        {
+            entity.Property(e => e.Version).HasMaxLength(20);
+            entity.HasOne(e => e.User)
+                  .WithMany()
+                  .HasForeignKey(e => e.UserId)
+                  .OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(e => new { e.UserId, e.DocumentType, e.AcceptedAt });
+        });
+
         // Configure trades. User foreign keys are Restrict (SQL Server would otherwise reject
         // the multiple cascade paths); trade children cascade with their parent trade.
         modelBuilder.Entity<Trade>(entity =>
         {
+            entity.Property(e => e.RequesterSafetyVersion).HasMaxLength(20);
+            entity.Property(e => e.OwnerSafetyVersion).HasMaxLength(20);
             entity.HasOne(e => e.Requester)
                   .WithMany()
                   .HasForeignKey(e => e.RequesterId)

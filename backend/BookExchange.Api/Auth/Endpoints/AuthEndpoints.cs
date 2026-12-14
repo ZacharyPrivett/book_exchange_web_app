@@ -2,6 +2,8 @@ using System.Security.Claims;
 using BookExchange.Api.Auth.Dtos;
 using BookExchange.Api.Auth.Entities;
 using BookExchange.Api.Auth.Services;
+using BookExchange.Api.Legal;
+using BookExchange.Api.Legal.Entities;
 using BookExchange.Api.Users;
 using BookExchange.Api.Users.Entities;
 using BookExchange.Api.Data;
@@ -85,12 +87,19 @@ public static class AuthEndpoints
         IJwtService jwtService,
         IEmailService emailService,  
         IConfiguration configuration,
-        BookExchangeContext context)
+        BookExchangeContext context,
+        ILegalAcceptanceService legalService)
     {
         var ageError = UserProfileValidator.ValidateAdultAge(dto.Age);
         if (ageError != null)
         {
             return Results.BadRequest(new { message = ageError });
+        }
+
+        var legalError = LegalVersions.ValidateAcceptance(dto.TermsVersion, dto.PrivacyVersion);
+        if (legalError != null)
+        {
+            return Results.BadRequest(new { message = legalError });
         }
 
         // Check if user already exist
@@ -138,6 +147,8 @@ public static class AuthEndpoints
 
         context.UserProfiles.Add(profile);
         await context.SaveChangesAsync();
+
+        await legalService.RecordAcceptanceAsync(user.Id, dto.TermsVersion!, dto.PrivacyVersion!, AcceptanceSource.Signup);
 
         // Assign default "User" role
         await userManager.AddToRoleAsync(user, "User");

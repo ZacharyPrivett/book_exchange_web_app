@@ -405,6 +405,39 @@ namespace BookExchange.Api.Data.Migrations
                     b.ToTable("Reviews");
                 });
 
+            modelBuilder.Entity("BookExchange.Api.Legal.Entities.UserLegalAcceptance", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("AcceptedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DocumentType")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Source")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Version")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "DocumentType", "AcceptedAt");
+
+                    b.ToTable("UserLegalAcceptances");
+                });
+
             modelBuilder.Entity("BookExchange.Api.Messages.Entities.DirectMessage", b =>
                 {
                     b.Property<int>("Id")
@@ -471,6 +504,10 @@ namespace BookExchange.Api.Data.Migrations
                     b.Property<DateTime?>("OwnerReadyToReturnAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("OwnerSafetyVersion")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<DateTime?>("RequesterAcceptedAt")
                         .HasColumnType("datetime2");
 
@@ -486,6 +523,10 @@ namespace BookExchange.Api.Data.Migrations
 
                     b.Property<DateTime?>("RequesterReadyToReturnAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("RequesterSafetyVersion")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<int>("Status")
                         .HasColumnType("int");
@@ -1019,6 +1060,17 @@ namespace BookExchange.Api.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("BookCatalog");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("BookExchange.Api.Legal.Entities.UserLegalAcceptance", b =>
+                {
+                    b.HasOne("BookExchange.Api.Auth.Entities.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
                     b.Navigation("User");
                 });

@@ -2,6 +2,7 @@ using BookExchange.Api.Books.Entities;
 using BookExchange.Api.Books.Extensions;
 using BookExchange.Api.Books.Mapping;
 using BookExchange.Api.Data;
+using BookExchange.Api.Legal;
 using BookExchange.Api.Trades.Dtos;
 using BookExchange.Api.Trades.Entities;
 using BookExchange.Api.Trades.Hubs;
@@ -147,6 +148,8 @@ public static class TradesEndpoints
         // Any change to the books clears both acceptances, so both parties accept the final list.
         trade.RequesterAcceptedAt = null;
         trade.OwnerAcceptedAt = null;
+        trade.RequesterSafetyVersion = null;
+        trade.OwnerSafetyVersion = null;
         trade.UpdatedAt = DateTime.UtcNow;
         await db.SaveChangesAsync();
 
@@ -294,8 +297,14 @@ public static class TradesEndpoints
 
     // Either party accepts a pending request. The trade becomes Accepted once both have, and only then are its
     // books locked as InTrade. Acceptance can happen in either order.
-    private static async Task<IResult> AcceptTrade(int id, ClaimsPrincipal user, BookExchangeContext db, IHubContext<TradeHub> hub)
+    private static async Task<IResult> AcceptTrade(int id, AcceptTradeDto dto, ClaimsPrincipal user, BookExchangeContext db, IHubContext<TradeHub> hub)
     {
+        var safetyError = LegalVersions.ValidateTradeSafety(dto.SafetyVersion);
+        if (safetyError != null)
+        {
+            return Results.BadRequest(safetyError);
+        }
+
         var userId = user.GetUserId();
         var trade = await FindParticipantTradeAsync(db, id, userId);
         if (trade is null)
@@ -322,10 +331,12 @@ public static class TradesEndpoints
         if (trade.RequesterId == userId)
         {
             trade.RequesterAcceptedAt ??= now;
+            trade.RequesterSafetyVersion ??= dto.SafetyVersion;
         }
         else
         {
             trade.OwnerAcceptedAt ??= now;
+            trade.OwnerSafetyVersion ??= dto.SafetyVersion;
         }
         trade.UpdatedAt = now;
 

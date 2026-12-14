@@ -9,5 +9,8 @@ public record class RegisterDto(
     [Required] string LastName,
     [Required] string DisplayName,
     [Required] string Age,
-    string? PhoneNumber
+    string? PhoneNumber,
+    // The document versions the user agreed to. Checked against the current versions in Register.
+    string? TermsVersion,
+    string? PrivacyVersion
 );
