@@ -5,6 +5,7 @@ public record class BookListingDto(
     int Id,
     string ConditionName,
     string? Notes,
+    string OwnerId,
     string OwnerDisplayName,
     DateTime CreatedAt,
     bool IsOwner

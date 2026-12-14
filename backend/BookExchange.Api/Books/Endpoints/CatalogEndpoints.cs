@@ -77,6 +77,7 @@ public static class CatalogEndpoints
                     l.Id,
                     l.Condition!.Name,
                     l.Notes,
+                    l.OwnerId,
                     l.Owner?.Profile?.DisplayName ?? l.Owner?.UserName ?? "Unknown",
                     l.CreatedAt,
                     currentUserId is not null && currentUserId == l.OwnerId)).ToList()));

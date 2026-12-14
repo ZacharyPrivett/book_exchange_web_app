@@ -9,5 +9,6 @@ public record UserProfileDto(
     string? PhoneNumber,
     string? AvatarUrl,
     string? Age,
-    List<String> Roles
+    List<String> Roles,
+    bool HasPassword
 );

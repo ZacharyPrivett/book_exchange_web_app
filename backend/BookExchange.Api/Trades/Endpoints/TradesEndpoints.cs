@@ -1,5 +1,6 @@
 using BookExchange.Api.Books.Entities;
 using BookExchange.Api.Books.Extensions;
+using BookExchange.Api.Books.Mapping;
 using BookExchange.Api.Data;
 using BookExchange.Api.Trades.Dtos;
 using BookExchange.Api.Trades.Entities;
@@ -26,6 +27,7 @@ public static class TradesEndpoints
         group.MapGet("/mine", GetMyTrades).WithName("GetMyTrades");
         group.MapGet("/{id:int}", GetTrade).WithName(GetTradeEndpointName);
         group.MapGet("/{id:int}/messages", GetMessages).WithName("GetTradeMessages");
+        group.MapGet("/{id:int}/partner/listings", GetPartnerListings).WithName("GetTradePartnerListings");
         group.MapPost("/{id:int}/accept", AcceptTrade).WithName("AcceptTrade");
         group.MapPost("/{id:int}/decline", DeclineTrade).WithName("DeclineTrade");
         group.MapPost("/{id:int}/cancel", CancelTrade).WithName("CancelTrade");
@@ -266,6 +268,30 @@ public static class TradesEndpoints
         return Results.Ok(messages.Select(m => m.ToDto(names.GetValueOrDefault(m.SenderId, "Unknown"))).ToList());
     }
 
+    // The other participant's Available listings, so both sides can see what the other has up for trade.
+    // Only participants of the trade can ask.
+    private static async Task<IResult> GetPartnerListings(int id, ClaimsPrincipal user, BookExchangeContext db)
+    {
+        var userId = user.GetUserId();
+        var trade = await db.Trades.AsNoTracking().FirstOrDefaultAsync(t =>
+            t.Id == id && (t.RequesterId == userId || t.OwnerId == userId));
+        if (trade is null)
+        {
+            return Results.NotFound();
+        }
+
+        var partnerId = trade.RequesterId == userId ? trade.OwnerId : trade.RequesterId;
+        var listings = await db.Listings
+            .AsNoTracking()
+            .Include(l => l.BookCatalog).ThenInclude(b => b!.Authors)
+            .Include(l => l.Condition)
+            .Where(l => l.OwnerId == partnerId && l.Status == ListingStatus.Available)
+            .OrderByDescending(l => l.CreatedAt)
+            .ToListAsync();
+
+        return Results.Ok(listings.Select(l => l.ToSummaryDto()).ToList());
+    }
+
     // Either party accepts a pending request. The trade becomes Accepted once both have, and only then are its
     // books locked as InTrade. Acceptance can happen in either order.
     private static async Task<IResult> AcceptTrade(int id, ClaimsPrincipal user, BookExchangeContext db, IHubContext<TradeHub> hub)
@@ -479,6 +505,16 @@ public static class TradesEndpoints
             foreach (var item in trade.Items)
             {
                 item.Listing!.Status = ListingStatus.ReturnInProgress;
+
+                // Both parties have now read what they received, so the received book is no longer "Currently reading".
+                var receiverId = item.Side == TradeItemSide.Requested ? trade.RequesterId : trade.OwnerId;
+                var entry = await db.LibraryEntries.FirstOrDefaultAsync(e =>
+                    e.UserId == receiverId && e.BookCatalogId == item.Listing.BookCatalogId);
+                if (entry is not null)
+                {
+                    entry.Status = ShelfStatus.Read;
+                    entry.UpdatedAt = now;
+                }
             }
         }
 
@@ -625,7 +661,9 @@ public static class TradesEndpoints
 
     private static IQueryable<Trade> TradesWithDetails(BookExchangeContext db) =>
         db.Trades
-            .Include(t => t.Items).ThenInclude(i => i.Listing).ThenInclude(l => l!.BookCatalog);
+            .Include(t => t.Items).ThenInclude(i => i.Listing).ThenInclude(l => l!.BookCatalog)
+            .Include(t => t.Requester).ThenInclude(u => u!.Profile)
+            .Include(t => t.Owner).ThenInclude(u => u!.Profile);
 
     private static Task<Trade?> LoadTradeAsync(BookExchangeContext db, int id) =>
         TradesWithDetails(db).FirstOrDefaultAsync(t => t.Id == id);
