@@ -7,5 +7,9 @@ public record class ListingSummaryDto(
     List<string> Authors,
     string? CoverImageUrl,
     string ConditionName,
-    string Status
+    string Status,
+    List<string> Genres,
+    string OwnerId,
+    string OwnerDisplayName,
+    DateTime CreatedAt
 );

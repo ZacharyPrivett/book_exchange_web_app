@@ -287,7 +287,9 @@ public static class TradesEndpoints
         var listings = await db.Listings
             .AsNoTracking()
             .Include(l => l.BookCatalog).ThenInclude(b => b!.Authors)
+            .Include(l => l.BookCatalog).ThenInclude(b => b!.Genres)
             .Include(l => l.Condition)
+            .Include(l => l.Owner).ThenInclude(o => o!.Profile)
             .Where(l => l.OwnerId == partnerId && l.Status == ListingStatus.Available)
             .OrderByDescending(l => l.CreatedAt)
             .ToListAsync();

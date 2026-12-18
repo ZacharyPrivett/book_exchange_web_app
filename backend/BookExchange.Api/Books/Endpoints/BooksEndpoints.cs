@@ -58,21 +58,29 @@ public static class BooksEndpoints
             return Results.Ok(merged.ToList());
         });
 
-        // GET /books  -> list all active listings
-        group.MapGet("/", async (BookExchangeContext dbContext) =>
-            await dbContext.Listings
+        // GET /books  -> list all active listings, except the caller's own
+        group.MapGet("/", async (BookExchangeContext dbContext, ClaimsPrincipal user) =>
+        {
+            var currentUserId = user.GetUserIdOrDefault();
+            return await dbContext.Listings
                 .Include(l => l.BookCatalog).ThenInclude(b => b!.Authors)
+                .Include(l => l.BookCatalog).ThenInclude(b => b!.Genres)
                 .Include(l => l.Condition)
-                .Where(l => l.Status == ListingStatus.Available)
+                .Include(l => l.Owner).ThenInclude(o => o!.Profile)
+                .Where(l => l.Status == ListingStatus.Available && (currentUserId == null || l.OwnerId != currentUserId))
+                .OrderByDescending(l => l.CreatedAt)
                 .Select(l => l.ToSummaryDto())
-                .ToListAsync());
+                .ToListAsync();
+        });
 
         // GET /books/mine -> the current user's listings, including ones mid-trade or traded
         // (their Status shows it); only listings they've taken down are left out.
         group.MapGet("/mine", async (BookExchangeContext dbContext, ClaimsPrincipal user) =>
             await dbContext.Listings
                 .Include(l => l.BookCatalog).ThenInclude(b => b!.Authors)
+                .Include(l => l.BookCatalog).ThenInclude(b => b!.Genres)
                 .Include(l => l.Condition)
+                .Include(l => l.Owner).ThenInclude(o => o!.Profile)
                 .Where(l => l.OwnerId == user.GetUserId() && l.Status != ListingStatus.Removed)
                 .Select(l => l.ToSummaryDto())
                 .ToListAsync())
